@@ -1,0 +1,103 @@
+{% extends 'booking/base.html' %}
+
+{% block title %}Dashboard - Booking Ruang Rapat{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Sidebar pilihan ruangan -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header">
+                <h5>🏢 Pilih Ruangan</h5>
+            </div>
+            <div class="card-body">
+                {% if rooms %}
+                    {% for room in rooms %}
+                        <div class="mb-2">
+                            <a href="?room={{ room.id }}" 
+                               class="btn {% if room == selected_room %}btn-primary{% else %}btn-outline-primary{% endif %} w-100">
+                                {{ room.name }}
+                                <br><small>Kapasitas: {{ room.capacity }} orang</small>
+                            </a>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">Belum ada ruangan tersedia.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main calendar area -->
+    <div class="col-md-9">
+        {% if selected_room %}
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>📍 {{ selected_room.name }} - {{ selected_room.location }}</h5>
+                    <small class="text-muted">Minggu ini</small>
+                </div>
+                <div class="card-body">
+                    <!-- Calendar Grid -->
+                    <div class="row">
+                        {% for day in week_days %}
+                            <div class="col">
+                                <div class="card {% if day.is_today %}border-primary{% endif %}">
+                                    <div class="card-header text-center py-2 
+                                                {% if day.is_today %}bg-primary text-white{% else %}bg-light{% endif %}">
+                                        <strong>{{ day.short }}</strong><br>
+                                        <small>{{ day.day_num }}</small>
+                                    </div>
+                                    <div class="card-body p-1" style="min-height: 200px;">
+                                        <!-- Jam kerja 08:00 - 17:00 -->
+                                        {% for hour in "012345678"|make_list %}
+                                            {% with hour_num=hour|add:8 %}
+                                                <div class="time-slot empty-slot" 
+                                                     onclick="bookSlot('{{ selected_room.id }}', '{{ day.date|date:'Y-m-d' }}', '{{ hour_num }}')">
+                                                    <small class="text-muted">{{ hour_num }}:00</small>
+                                                    
+                                                    <!-- Tampilkan booking yang ada -->
+                                                    {% for booking in bookings %}
+                                                        {% if booking.date == day.date and booking.start_time.hour == hour_num %}
+                                                            <div class="booking-slot" onclick="event.stopPropagation()">
+                                                                <strong>{{ booking.agenda }}</strong><br>
+                                                                <small>{{ booking.start_hour }}-{{ booking.end_hour }}</small><br>
+                                                                <small>oleh: {{ booking.user_name }}</small>
+                                                            </div>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                            {% endwith %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mt-3">
+                        <small class="text-muted">💡 Klik pada slot kosong untuk membuat booking</small>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                Belum ada ruangan tersedia. Silakan hubungi admin.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function bookSlot(roomId, date, hour) {
+    // REQUIREMENT: "Pengguna mengklik slot waktu yang kosong di jadwal untuk memulai proses pemesanan"
+    // Redirect ke halaman booking dengan parameter waktu
+    var startTime = date + 'T' + hour.toString().padStart(2, '0') + ':00';
+    var endHour = parseInt(hour) + 1;
+    var endTime = date + 'T' + endHour.toString().padStart(2, '0') + ':00';
+    
+    window.location.href = '/book/' + roomId + '/?start_time=' + startTime + '&end_time=' + endTime;
+}
+</script>
+{% endblock %}

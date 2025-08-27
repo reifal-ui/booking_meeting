@@ -1,0 +1,106 @@
+{% extends 'booking/base.html' %}
+
+{% block title %}Jadwal Saya{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>Jadwal Saya</h2>
+        <p class="text-muted">Daftar booking yang telah Anda buat</p>
+    </div>
+</div>
+
+<!-- Booking yang akan datang -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Booking Mendatang</h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_bookings %}
+                    {% for booking in upcoming_bookings %}
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-md-8">
+                                        <h5>{{ booking.agenda }}</h5>
+                                        <p class="mb-1">
+                                            📍 <strong>{{ booking.room.name }}</strong> - {{ booking.room.location }}
+                                        </p>
+                                        <p class="mb-1">
+                                            🕐 {{ booking.start_time|date:"d/m/Y H:i" }} - {{ booking.end_time|date:"H:i" }}
+                                        </p>
+                                        {% if booking.notes %}
+                                            <p class="mb-0 text-muted">
+                                                📝 {{ booking.notes }}
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        <!-- REQUIREMENT: "tombol untuk membatalkan booking mereka sendiri" -->
+                                        <form method="post" action="{% url 'cancel_booking' booking.id %}" 
+                                              onsubmit="return confirm('Yakin ingin membatalkan booking ini?')">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-danger btn-sm">
+                                                ❌ Batalkan
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <p>Belum ada booking mendatang.</p>
+                        <a href="/" class="btn btn-primary">Buat Booking Baru</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Riwayat booking -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Riwayat Booking</h5>
+            </div>
+            <div class="card-body">
+                {% if past_bookings %}
+                    {% for booking in past_bookings %}
+                        <div class="card mb-2 
+                                    {% if booking.status == 'cancelled' %}border-danger{% else %}border-success{% endif %}">
+                            <div class="card-body py-2">
+                                <div class="row align-items-center">
+                                    <div class="col-md-8">
+                                        <h6 class="mb-1">{{ booking.agenda }}</h6>
+                                        <small class="text-muted">
+                                            📍 {{ booking.room.name }} | 
+                                            🕐 {{ booking.start_time|date:"d/m/Y H:i" }} - {{ booking.end_time|date:"H:i" }}
+                                        </small>
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        {% if booking.status == 'cancelled' %}
+                                            <span class="badge bg-danger">Dibatalkan</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Selesai</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <p>Belum ada riwayat booking.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
